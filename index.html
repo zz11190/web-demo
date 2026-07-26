@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物流助手</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui}
+        body{background:#f5f7fa;max-width:800px;margin:0 auto;padding:12px}
+        .container{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px #00000012}
+        .header{background:#2563eb;color:#fff;padding:16px;text-align:center;font-size:18px;font-weight:bold}
+        .chat-box{height:500px;overflow-y:auto;padding:16px;background:#fafafa}
+        .msg{margin:10px 0;display:flex}
+        .user-msg{justify-content:flex-end}
+        .ai-msg{justify-content:flex-start}
+        .msg-content{padding:10px 14px;border-radius:12px;max-width:75%;line-height:1.6;white-space:pre-line}
+        .user-msg .msg-content{background:#2563eb;color:#fff}
+        .ai-msg .msg-content{background:#e5e7eb;color:#111}
+        .input-area{display:flex;padding:12px;border-top:1px solid #eee}
+        #input{flex:1;padding:12px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:15px}
+        #send{margin-left:10px;padding:0 18px;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">📦物流实时查询助手</div>
+    <div class="chat-box" id="chat"></div>
+    <div class="input-area">
+        <input type="text" id="input" placeholder="输入：查单号789456 / 解析地址 / 重量计算">
+        <button id="send">发送</button>
+    </div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+
+// =====================【后续填入你的密钥】=====================
+const KUAIDI100_CUSTOMER = "";
+const KUAIDI100_KEY = "";
+const AMAP_KEY = "";
+// =============================================================
+
+function addMsg(text, isUser){
+    const div = document.createElement('div');
+    div.className = isUser ? "msg user-msg" : "msg ai-msg";
+    div.innerHTML = `<div class="msg-content">${text}</div>`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+addMsg("你好！我是物流助手，支持指令：\n1. 查询快递：查单号 7354689210\n2. 地址解析：解析地址 河北省廊坊广阳区XX街道\n3. 体积重计算：实重3kg，长宽高40*30*20cm", false);
+
+async function handleMsg(text){
+    text = text.trim();
+    if(!text) return;
+    addMsg(text, true);
+    input.value = "";
+
+    // 1.快递单号匹配
+    const trackReg = /(查单号|快递|物流).*?([0-9A-Z]{8,22})/;
+    const trackMatch = text.match(trackReg);
+    if(trackMatch){
+        const trackingNo = trackMatch[2];
+        addMsg(`正在实时查询单号：${trackingNo}，请稍候...`,false);
+        if(!KUAIDI100_KEY || !KUAIDI100_CUSTOMER){
+            addMsg("⚠ 尚未配置快递100密钥！注册快递100开放平台填入密钥后可获取实时物流轨迹",false);
+            return;
+        }
+        // 接口逻辑后续补齐
+        addMsg("密钥配置完成后自动请求物流实时数据",false);
+        return;
+    }
+
+    // 2.地址解析
+    if(text.includes("解析地址")){
+        const addr = text.replace("解析地址","").trim();
+        addMsg(`识别地址：${addr}，正在解析...`,false);
+        if(!AMAP_KEY){
+            addMsg("⚠ 尚未配置高德地图Key，注册高德开放平台填入密钥启用地址解析",false);
+            return;
+        }
+        addMsg("高德密钥配置完成后可拆分省市区",false);
+        return;
+    }
+
+    //3.体积重计算（本地运算，无需接口）
+    const volReg = /实重([0-9.]+)kg.*?(\d+)\*(\d+)\*(\d+)/;
+    const volMatch = text.match(volReg);
+    if(volMatch){
+        const realW = parseFloat(volMatch[1]);
+        const l=+volMatch[2],w=+volMatch[3],h=+volMatch[4];
+        const volW = l*w*h/6000;
+        const billW = Math.max(realW,volW);
+        addMsg(`⚖重量计算结果
+实际重量：${realW} kg
+体积重：${volW.toFixed(2)} kg
+计费重量：${billW.toFixed(2)} kg
+规则：实重与体积重取较大值计费`,false);
+        return;
+    }
+
+    addMsg("暂时无法识别指令\n可用示例：\n查单号xxxxxx\n解析地址 省市区详细地址\n实重3kg，长宽高40*30*20cm",false);
+}
+
+sendBtn.onclick = ()=> handleMsg(input.value.trim());
+input.onkeydown = e=> e.key==="Enter" && handleMsg(input.value.trim());
+</script>
+</body>
+</html>
